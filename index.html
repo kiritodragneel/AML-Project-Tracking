@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug Tracking Kanban Board</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .kanban-board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .column {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            overflow: hidden;
+            min-height: 500px;
+        }
+
+        .column-header {
+            padding: 20px;
+            font-weight: 600;
+            font-size: 1.2rem;
+            text-align: center;
+            color: white;
+            position: relative;
+        }
+
+        .critical { background: linear-gradient(135deg, #ff416c, #ff4757); }
+        .high { background: linear-gradient(135deg, #f39c12, #e67e22); }
+        .medium { background: linear-gradient(135deg, #3498db, #2980b9); }
+        .low { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+
+        .badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.3);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .column-content {
+            padding: 20px;
+            min-height: 400px;
+        }
+
+        .card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .critical .card { border-left-color: #ff4757; }
+        .high .card { border-left-color: #e67e22; }
+        .medium .card { border-left-color: #2980b9; }
+        .low .card { border-left-color: #27ae60; }
+
+        .card-title {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .card-category {
+            display: inline-block;
+            background: #e9ecef;
+            color: #6c757d;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .card-description {
+            color: #6c757d;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+
+        .progress-container {
+            margin-top: 8px;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .progress-text {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .progress-percentage {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #20c997);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-fill.high-progress {
+            background: linear-gradient(90deg, #28a745, #20c997);
+        }
+
+        .progress-fill.medium-progress {
+            background: linear-gradient(90deg, #ffc107, #fd7e14);
+        }
+
+        .progress-fill.low-progress {
+            background: linear-gradient(90deg, #dc3545, #e74c3c);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.2);
+            padding: 15px 25px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            .kanban-board {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .stats {
+                gap: 15px;
+            }
+            
+            .stat-item {
+                padding: 10px 15px;
+            }
+        }
+
+        .footer {
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            margin-top: 30px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🐛 Bug Tracking Board</h1>
+        <p>Version 4 Testing - Project Status Overview</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-item">
+            <span class="stat-number">6</span>
+            <span class="stat-label">Critical Issues</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-number">11</span>
+            <span class="stat-label">High Priority</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-number">11</span>
+            <span class="stat-label">Medium Priority</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-number">5</span>
+            <span class="stat-label">Low Priority</span>
+        </div>
+    </div>
+
+    <div class="kanban-board">
+        <!-- CRITICAL COLUMN -->
+        <div class="column critical">
+            <div class="column-header">
+                🚨 CRITICAL - BLOCKING
+                <span class="badge">6</span>
+            </div>
+            <div class="column-content">
+                <div class="card">
+                    <div class="card-category">Core Navigation</div>
+                    <div class="card-title">Settings page doesn't work/load</div>
+                    <div class="card-description">Complete failure to access settings functionality</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">60%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill medium-progress" style="width: 60%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">UI Blocking</div>
+                    <div class="card-title">Can't click off "Apply Filters" on Travel page</div>
+                    <div class="card-description">UI completely blocked, users cannot continue navigation</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">20%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 20%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Core Features</div>
+                    <div class="card-title">Travel filters missing/not visible</div>
+                    <div class="card-description">Essential filtering functionality not accessible</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">UI Blocking</div>
+                    <div class="card-title">Conditions edit/delete options stuck on screen</div>
+                    <div class="card-description">X button scrolls off screen, cannot dismiss modal</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Data Entry</div>
+                    <div class="card-title">Text doesn't appear on Assist Me page until edit mode</div>
+                    <div class="card-description">Critical data entry workflow broken</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">85%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill high-progress" style="width: 85%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Authentication</div>
+                    <div class="card-title">Logout/login resets MyWay card to defaults</div>
+                    <div class="card-description">User data not persisting across sessions</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">98%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill high-progress" style="width: 98%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HIGH PRIORITY COLUMN -->
+        <div class="column high">
+            <div class="column-header">
+                🔥 HIGH PRIORITY
+                <span class="badge">11</span>
+            </div>
+            <div class="column-content">
+                <div class="card">
+                    <div class="card-category">Navigation</div>
+                    <div class="card-title">Journey directions opens Google Maps without directions</div>
+                    <div class="card-description">Core journey planning feature not working as expected</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Navigation</div>
+                    <div class="card-title">Load trip redirects to wrong page (Assist Me)</div>
+                    <div class="card-description">Users cannot access expected trip loading functionality</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Data Display</div>
+                    <div class="card-title">My Diary filter shows no options and won't exit</div>
+                    <div class="card-description">Filter functionality broken and screen trapped</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Journey Planning</div>
+                    <div class="card-title">No journeys display until toggling create new</div>
+                    <div class="card-description">Saved journeys not loading properly on initial view</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">User Interface</div>
+                    <div class="card-title">MyWay card weird text scrolling issue</div>
+                    <div class="card-description">Core user card display has scrolling problems</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Accessibility</div>
+                    <div class="card-title">Text too small in multiple input boxes</div>
+                    <div class="card-description">Affects Assist Me, MyWay card, Feedback, Medications</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Data Entry</div>
+                    <div class="card-title">Pre-loaded My Diary text can't be edited</div>
+                    <div class="card-description">Users cannot customize default diary content</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Display</div>
+                    <div class="card-title">MyWay card headings show underscores</div>
+                    <div class="card-description">Formatting issue affecting user card presentation</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Map Features</div>
+                    <div class="card-title">Map icons too small when zoomed</div>
+                    <div class="card-description">Poor visibility affecting map usability</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Visual Design</div>
+                    <div class="card-title">All condition icons look identical</div>
+                    <div class="card-description">Cannot distinguish between different conditions</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Journey Planning</div>
+                    <div class="card-title">Journey icon shows car when train selected</div>
+                    <div class="card-description">Incorrect visual feedback for transport mode</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MEDIUM PRIORITY COLUMN -->
+        <div class="column medium">
+            <div class="column-header">
+                ⚠️ MEDIUM PRIORITY
+                <span class="badge">11</span>
+            </div>
+            <div class="column-content">
+                <div class="card">
+                    <div class="card-category">User Feedback</div>
+                    <div class="card-title">"I'm having a wonderful day" appears for all icons</div>
+                    <div class="card-description">Icon selection not working properly</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Accessibility</div>
+                    <div class="card-title">"I prefer to speak" option doesn't function</div>
+                    <div class="card-description">Accessibility feature not working</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Support Features</div>
+                    <div class="card-title">Hearing/vision support buttons don't respond</div>
+                    <div class="card-description">Accessibility support features not functional</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Media Upload</div>
+                    <div class="card-title">Image upload doesn't work</div>
+                    <div class="card-description">Images don't appear after selecting and submitting</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Text Display</div>
+                    <div class="card-title">"Vision" misspelled as "vision"</div>
+                    <div class="card-description">Spelling error in accessibility section</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Labeling</div>
+                    <div class="card-title">Feedback menu called "Community" but button says "Feedback"</div>
+                    <div class="card-description">Inconsistent labeling between menu and button</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Data Display</div>
+                    <div class="card-title">Info displays show "1/1" text</div>
+                    <div class="card-description">Unclear pagination or status indicator</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">User Interface</div>
+                    <div class="card-title">Additional needs text box very small</div>
+                    <div class="card-description">Poor usability for accessibility feature</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Navigation</div>
+                    <div class="card-title">Can't navigate from business name/logo to entry</div>
+                    <div class="card-description">Map business details not fully accessible</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Performance</div>
+                    <div class="card-title">Map performance slow (tablet-specific)</div>
+                    <div class="card-description">May be device-specific performance issue</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">User Interface</div>
+                    <div class="card-title">"How are you feeling" icon selector too small</div>
+                    <div class="card-description">Poor usability for mood tracking feature</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOW PRIORITY COLUMN -->
+        <div class="column low">
+            <div class="column-header">
+                📝 LOW PRIORITY
+                <span class="badge">5</span>
+            </div>
+            <div class="column-content">
+                <div class="card">
+                    <div class="card-category">Filter Features</div>
+                    <div class="card-title">Directory has unclear "impact" and "work impact" buttons</div>
+                    <div class="card-description">Filter button purpose needs clarification</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Profile Features</div>
+                    <div class="card-title">Profile picture can't be edited</div>
+                    <div class="card-description">User customization feature missing</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">External Links</div>
+                    <div class="card-title">Advertisements don't link to advertisers</div>
+                    <div class="card-description">Revenue feature not functional</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">Content</div>
+                    <div class="card-title">Competitions section empty</div>
+                    <div class="card-description">Feature placeholder not yet implemented</div>
+                    <div class="progress-container">
+                        <div class="progress-label">
+                            <span class="progress-text">Fixed</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill low-progress" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-category">
